@@ -1,0 +1,99 @@
+name: Audiobook Generation
+
+on:
+  workflow_dispatch: # Manual trigger only
+
+permissions:
+  contents: write    # Grants write permission to publish Releases
+
+env:
+  BOOK_SOURCE: "v1.0/book.html" # Points directly to book.html in your repository
+  VOICE: af_heart      
+  SPEED: "0.85"        
+  BITRATE: "128k"        
+
+jobs:
+  generate-audiobook:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies & Tools
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install --quiet "kokoro==0.9.4" "numpy<2" scipy soundfile beautifulsoup4
+          if ! command -v ffmpeg >/dev/null; then 
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          fi
+
+      - name: Generate Raw Audio (Kokoro)
+        run: |
+          mkdir -p dist
+          python3 -c "
+          import os, soundfile as sf
+          from bs4 import BeautifulSoup
+          from kokoro import KPipeline
+
+          pipeline = KPipeline(lang_code='a')
+          with open(os.environ['BOOK_SOURCE'], 'r', encoding='utf-8') as f:
+              html_content = f.read()
+
+          soup = BeautifulSoup(html_content, 'html.parser')
+          text = soup.get_text(separator=' ')
+
+          generator = pipeline(text, voice=os.environ['VOICE'], speed=1.0)
+          
+          # Streams chunks directly to file so the runner doesn't run out of RAM
+          with sf.SoundFile('dist/track.wav', mode='w', samplerate=24000, channels=1) as outfile:
+              for _, _, audio in generator:
+                  outfile.write(audio)
+          "
+
+      - name: Process & Encode to MP3
+        id: encode
+        run: |
+          OUTPUT_NAME="${{ github.event.repository.name }}_audiobook.mp3"
+          ffmpeg -y -i dist/track.wav -af "atempo=${{ env.SPEED }}" -ar 44100 -b:a "${{ env.BITRATE }}" \
+            "dist/${OUTPUT_NAME}" -loglevel warning
+          
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "dist/${OUTPUT_NAME}" | awk '{printf "%.1f",$1/60}')
+          echo "duration_min=$DUR" >> "$GITHUB_OUTPUT"
+          echo "file_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Date-Based Tag
+        id: tag
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          TAG="audiobook-${DATE_TAG}"
+          
+          # If a release with today's tag already exists, append a sequence number
+          COUNTER=1
+          FINAL_TAG="$TAG"
+          while gh release view "$FINAL_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; do
+            FINAL_TAG="${TAG}.${COUNTER}"
+            COUNTER=$((COUNTER+1))
+          done
+          
+          echo "tag=$FINAL_TAG" >> "$GITHUB_OUTPUT"
+          echo "date=$DATE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Create New GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          ASSET_FILE="dist/${{ steps.encode.outputs.file_name }}"
+          NOTES="Audiobook generated on ${{ steps.tag.outputs.date }} using Kokoro TTS.\n\n- **Duration:** ${{ steps.encode.outputs.duration_min }} mins\n- **Voice:** ${{ env.VOICE }}"
+          
+          gh release create "$TAG" "$ASSET_FILE" \
+            --title "Audiobook — ${{ steps.tag.outputs.date }}" \
+            --notes "$NOTES" \
+            --repo "${{ github.repository }}"
