@@ -33,7 +33,7 @@
 
 **The Atlas of Human Feeling** is a full-length, expanded guide to human emotion written by **Walusimbi Leon** under the **SGSS Literary Collection**. Built for readers exploring psychology, neuroscience, philosophy, world cultures, and lived inner life, this edition spans ten parts and forty-two chapters alongside essays, field studios, dialogues, life passages, portraits, letters, a world emotion lexicon, and a glossary — bringing together the complete manuscript, high-resolution marketing and audiobook artwork, YouTube upload metadata, and an automated four-part **Kokoro TTS** (`af_heart`, speed `0.85`, `128k`) audiobook video workflow.
 
-It is licensed under **Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)** — free to read, copy, and redistribute with credit to the author and without modification.
+It is licensed under [**Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)**](LICENSE) — free to read, copy, and redistribute with credit to the author and without modification.
 
 > **Independent Work Notice:** This is an independent educational guide to human emotion. It is not authorized, sponsored, or endorsed by any psychologist, researcher, clinician, philosopher, university, publisher, or organization mentioned in it. It is intended for informational and reflective purposes and is not a substitute for professional medical or mental health care.
 
