@@ -2470,4 +2470,4 @@ The Atlas of Human Feeling is a comprehensive guide to every major human emotion
 Expanded Edition: Ten Parts, Forty-Two Chapters, Field Guide, World Lexicon, Dialogues, Life Passages, Portraits, Letters, Reflections, Field Studios, Myths, Almanac, Porch Journal, Glossary, and Epilogue.
 
 Author: Walusimbi Leon (SGSS)
-License: CC0 1.0 Universal (Public Domain)
+License: Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)
